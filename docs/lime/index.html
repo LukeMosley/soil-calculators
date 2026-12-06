@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lime rate calculator for Australian acid soils</title>
+<meta name="description" content="Estimate agricultural lime rates for acidic soils using the methods used in SA, Victoria, NSW, WA and Queensland, compare lime sources and plan maintenance liming.">
+<link rel="stylesheet" href="../assets/soil-calc.css">
+</head>
+<body>
+<div class="app">
+  <header class="mob-head">
+    <h1>Lime rate calculator</h1>
+    <div class="mob-actions">
+      <a href="#results" class="options-btn">Jump to result</a>
+      <button type="button" class="png-btn" id="btn-print-mob">Save / print</button>
+    </div>
+  </header>
+
+  <aside class="panel" id="panel">
+    <div class="panel-inner">
+      <header class="desk-head"><h1>Lime rate calculator <span class="tag draft" title="Prototype: methods and constants need expert sign-off">Prototype</span></h1></header>
+      <p class="lede">How much lime does an acidic paddock need? Pick your state, enter your soil test and your lime, and compare how different state methods answer. A planning guide, not a recommendation.</p>
+      <details class="more"><summary>More</summary>
+        <div class="more-body">
+          <p>Each state uses a different method. This tool follows the Acid Soils Southern Region &ldquo;Lime Cheque&rdquo; approach for SA/Vic/Tas, DPIRD&rsquo;s iLime/Optlime approach for WA, the NSW DPI table (uses ECEC), the LimeAssist buffer-capacity equation (uses organic carbon and clay) and your laboratory&rsquo;s own buffer-pH result (Qld). The &ldquo;Compare methods&rdquo; panel shows how far apart they land for your soil.</p>
+          <p>All methods assume pH measured in 0.01 M calcium chloride (pH CaCl&#8322;).</p>
+        </div>
+      </details>
+
+      <section class="step" aria-labelledby="s1">
+        <h2 id="s1"><span class="n">1</span> Where is the paddock?</h2>
+        <p class="hint">Sets the method and the pH targets used in your state.</p>
+        <label class="field"><span class="lbl">State</span>
+          <select id="state">
+            <option value="SA" selected>South Australia</option><option value="Vic">Victoria</option><option value="Tas">Tasmania</option>
+            <option value="WA">Western Australia</option><option value="NSW">New South Wales</option><option value="ACT">ACT</option>
+            <option value="Qld">Queensland</option><option value="NT">Northern Territory</option>
+          </select>
+          <small id="method-note"></small>
+        </label>
+      </section>
+
+      <section class="step" aria-labelledby="s2">
+        <h2 id="s2"><span class="n">2</span> Your soil test</h2>
+        <p class="hint">Surface soil, 0&ndash;10 cm.</p>
+        <div class="row2">
+          <label class="field"><span class="lbl">pH</span><input type="number" id="ph" step="0.1" min="3" max="9" value="4.8" inputmode="decimal"></label>
+          <label class="field"><span class="lbl">pH measured in</span>
+            <select id="ph-mode"><option value="cacl2" selected>CaCl&#8322;</option><option value="water">Water</option></select></label>
+        </div>
+        <label class="field"><span class="lbl">Soil texture</span>
+          <select id="texture"><option value="sand">Sand</option><option value="loamy sand">Loamy sand</option><option value="sandy loam" selected>Sandy loam</option>
+            <option value="loam">Loam</option><option value="clay loam">Clay loam</option><option value="clay">Clay</option></select></label>
+        <label class="field"><span class="lbl">Organic carbon</span>
+          <select id="oc-class"><option value="typical" selected>Normal / not sure</option><option value="low">Low (sand under 0.5%, sandy loam under 0.7%, clay under 1.2%)</option><option value="high">High (over 2%)</option></select></label>
+        <label class="field" data-if="method=nsw" hidden><span class="lbl">ECEC (cmol/kg)</span><input type="number" id="ecec" step="0.1" min="0.5" value="5" inputmode="decimal"><small>Effective cation exchange capacity from your soil test (meq/100 g is the same number).</small></label>
+        <label class="field" data-if="method=lab" hidden><span class="lbl">Lab lime requirement (t/ha)</span><input type="number" id="lab-lr" step="0.1" min="0" value="" placeholder="e.g. from buffer pH test" inputmode="decimal"><small>From your lab&rsquo;s &ldquo;lime requirement / buffer pH&rdquo; result, for 0&ndash;10 cm and your target pH.</small></label>
+      </section>
+
+      <section class="step" aria-labelledby="s3">
+        <h2 id="s3"><span class="n">3</span> Target and your lime</h2>
+        <label class="field"><span class="lbl">Target pH (CaCl&#8322;), topsoil</span><input type="number" id="target" step="0.1" min="4.5" max="7" value="5.5" inputmode="decimal">
+          <small>5.5 is the target recommended for topsoil in SA, WA, NSW and Qld (pH water 5.5 in Qld).</small></label>
+        <div class="row2">
+          <label class="field"><span class="lbl">Lime quality %</span><input type="number" id="quality" step="1" min="30" max="120" value="90" inputmode="decimal"></label>
+          <label class="field"><span class="lbl">&hellip; is the</span>
+            <select id="quality-type"><option value="nv" selected>NV</option><option value="env">ENV</option></select></label>
+        </div>
+        <small class="hint">Example value only: use the neutralising value (NV) or effective NV (ENV) from your supplier&rsquo;s sheet.</small>
+        <label class="field"><span class="lbl">Area to lime (ha)</span><input type="number" id="area" step="1" min="0" value="100" inputmode="decimal"></label>
+        <label class="field"><span class="lbl">Lime price, delivered and spread ($/t)</span><input type="number" id="price-all" step="1" min="0" value="" placeholder="optional" inputmode="decimal"><small>Leave blank to skip costs. For freight and spreading detail, and to compare suppliers, use More options.</small></label>
+      </section>
+
+      <details class="advanced" id="adv">
+        <summary>More options</summary>
+        <div class="adv-body">
+          <p class="sub">Method</p>
+          <label class="field"><span class="lbl">Method (overrides state)</span><select id="method-override"><option value="auto" selected>Use my state&rsquo;s method</option>
+            <option value="sa">SA / Vic / Tas: Lime Cheque</option><option value="wa">WA: iLime / Optlime</option><option value="nsw">NSW: DPI table (ECEC)</option>
+            <option value="phbc">Vic: LimeAssist pH buffer equation</option><option value="lab">Qld: lab buffer-pH result</option></select></label>
+          <input type="hidden" id="method" value="sa" data-nopersist>
+
+          <p class="sub">Soil</p>
+          <label class="field" data-if="ph-mode=water"><span class="lbl">Water to CaCl&#8322; conversion</span>
+            <select id="conv"><option value="o08" selected>Subtract 0.8 (NSW DPI)</option><option value="o07">Subtract 0.7 (Agriculture Victoria, WA Soil Quality)</option><option value="wareg">WA regression: 0.918 x pH &minus; 0.356</option></select></label>
+          <div class="row2">
+            <label class="field"><span class="lbl">Organic C (%)</span><input type="number" id="oc" step="0.1" min="0" placeholder="optional"></label>
+            <label class="field"><span class="lbl">Clay (%)</span><input type="number" id="clay" step="1" min="0" placeholder="from texture"></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span class="lbl">Bulk density (t/m&sup3;)</span><input type="number" id="bd" step="0.05" min="0.8" max="2" placeholder="from texture"></label>
+            <label class="field"><span class="lbl">Gravel (%)</span><input type="number" id="gravel" step="1" min="0" max="80" value="0"></label>
+          </div>
+          <label class="check" data-if="method=phbc"><input type="checkbox" id="one-third" checked> Use one third of the rate above pH 5.2 (as LimeAssist does)</label>
+          <p class="sub">Deeper layers (same pH method as above)</p>
+          <div class="row2">
+            <label class="field"><span class="lbl">10&ndash;20 cm</span><input type="number" id="ph2" step="0.1" min="3" max="9" placeholder="optional"></label>
+            <label class="field"><span class="lbl">20&ndash;30 cm</span><input type="number" id="ph3" step="0.1" min="3" max="9" placeholder="optional"></label>
+          </div>
+          <label class="field"><span class="lbl">Target for deeper layers</span><input type="number" id="target2" step="0.1" min="4" max="6" value="4.8"><small>4.8 is the DPIRD (WA) subsurface target. Acid Soils SA / LimeAssist suggest about 5.0.</small></label>
+
+          <p class="sub">Lime quality from sieve analysis</p>
+          <label class="check"><input type="checkbox" id="use-sieve"> Work out ENV from my lime&rsquo;s particle sizes</label>
+          <div data-if="use-sieve=1" hidden>
+            <label class="field"><span class="lbl">ENV system</span><select id="env-sys"><option value="east" selected>SA / Vic / NSW (&lt;0.3 mm 100%, 0.3&ndash;0.85 mm 60%, &gt;0.85 mm 10%)</option><option value="wa">WA soilquality.org.au (&lt;0.5 mm 100%, 0.5&ndash;1 mm 50%, &gt;1 mm 20%)</option></select></label>
+            <div class="row2">
+              <label class="field"><span class="lbl">NV %</span><input type="number" id="sv-nv" value="90"></label>
+              <label class="field"><span class="lbl">Fine %</span><input type="number" id="sv-1" value="80"></label>
+              <label class="field"><span class="lbl">Medium %</span><input type="number" id="sv-2" value="12"></label>
+              <label class="field"><span class="lbl">Coarse %</span><input type="number" id="sv-3" value="8"></label>
+            </div>
+            <small class="hint" id="sieve-out"></small>
+          </div>
+
+          <p class="sub">Costs</p>
+          <div class="row2">
+            <label class="field"><span class="lbl">Freight ($/t/km)</span><input type="number" id="freight" step="0.01" min="0" placeholder="optional"></label>
+            <label class="field"><span class="lbl">Spreading ($/t)</span><input type="number" id="spread" step="0.5" min="0" placeholder="optional"></label>
+          </div>
+          <p class="hint">Price in step 3 is treated as the price at the pit when freight or spreading is entered here.</p>
+          <p class="sub">Compare lime sources</p>
+          <div class="row2"><label class="field"><span class="lbl">Source 1 distance (km)</span><input type="number" id="km1" min="0" placeholder="optional"></label></div>
+          <div class="row2">
+            <label class="field"><span class="lbl">Source 2 NV/ENV %</span><input type="number" id="q2" min="30" max="120" placeholder="optional"></label>
+            <label class="field"><span class="lbl">Price $/t</span><input type="number" id="p2" min="0" placeholder="optional"></label>
+            <label class="field"><span class="lbl">km</span><input type="number" id="km2" min="0" placeholder="0"></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span class="lbl">Source 3 NV/ENV %</span><input type="number" id="q3" min="30" max="120" placeholder="optional"></label>
+            <label class="field"><span class="lbl">Price $/t</span><input type="number" id="p3" min="0" placeholder="optional"></label>
+            <label class="field"><span class="lbl">km</span><input type="number" id="km3" min="0" placeholder="0"></label>
+          </div>
+
+          <p class="sub">Maintenance liming (keep pH up)</p>
+          <label class="check"><input type="checkbox" id="m-on"> Estimate maintenance lime</label>
+          <div data-if="m-on=1" hidden>
+            <div class="row2">
+              <label class="field"><span class="lbl">Crop / product</span><select id="m-crop"></select></label>
+              <label class="field"><span class="lbl">Yield (t/ha)</span><input type="number" id="m-yield" step="0.1" min="0" value="3"></label>
+            </div>
+            <div class="row2">
+              <label class="field"><span class="lbl">Annual rainfall</span><select id="m-rain"></select></label>
+              <label class="field"><span class="lbl">Years</span><select id="m-years"><option value="5" selected>5</option><option value="10">10</option></select></label>
+            </div>
+            <label class="check"><input type="checkbox" id="m-sat"> Paddock often waterlogged / saturated</label>
+            <div class="row2">
+              <label class="field"><span class="lbl">Fertiliser 1</span><select id="m-f1"></select></label>
+              <label class="field"><span class="lbl">kg product/ha</span><input type="number" id="m-k1" min="0" value="80"></label>
+            </div>
+            <div class="row2">
+              <label class="field"><span class="lbl">Fertiliser 2</span><select id="m-f2"></select></label>
+              <label class="field"><span class="lbl">kg product/ha</span><input type="number" id="m-k2" min="0" value="0"></label>
+            </div>
+          </div>
+          <div class="row2"><button type="button" class="ghost" id="btn-reset">Start again</button><button type="button" class="ghost" id="btn-link">Copy link to this result</button></div>
+        </div>
+      </details>
+
+      <footer class="foot">
+        <span class="attr">Methods: Acid Soils Southern Region (GRDC/PIRSA); DPIRD iLime technical notes; NSW DPI Agfact AC.19; LimeAssist (Southern Farming Systems / Agriculture Victoria); Soil Quality (SoilsWest). Worked sources and constants are listed in the
+          <a href="https://github.com/LukeMosley/soil-calculators" target="_blank" rel="noopener">README</a>. A planning aid only: confirm rates with your agronomist or soil laboratory.
+          <a href="../">All soil calculators</a></span>
+      </footer>
+    </div>
+  </aside>
+
+  <main class="stage" id="results" aria-live="polite">
+    <div class="stage-inner" id="out"></div>
+  </main>
+</div>
+<a class="sticky-sum" href="#results" id="sticky"><span id="sticky-main">Lime rate</span><span>See result &darr;</span></a>
+<script src="../assets/soil-calc.js"></script>
+<script src="lime-core.js"></script>
+<script src="lime-app.js"></script>
+</body>
+</html>

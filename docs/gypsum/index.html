@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gypsum rate calculator for sodic and dispersive soils</title>
+<meta name="description" content="Estimate gypsum rates for sodic and dispersive Australian soils using the Oster and Jayawardane equation, with a check on whether gypsum is likely to help and comparisons with other methods.">
+<link rel="stylesheet" href="../assets/soil-calc.css">
+</head>
+<body>
+<div class="app">
+  <header class="mob-head">
+    <h1>Gypsum rate calculator</h1>
+    <div class="mob-actions">
+      <a href="#results" class="options-btn">Jump to result</a>
+      <button type="button" class="png-btn" id="btn-print-mob">Save / print</button>
+    </div>
+  </header>
+
+  <aside class="panel" id="panel">
+    <div class="panel-inner">
+      <header class="desk-head"><h1>Gypsum rate calculator <span class="tag draft" title="Prototype: methods and constants need expert sign-off">Prototype</span></h1></header>
+      <p class="lede">How much gypsum could a sodic or dispersive soil need? Check whether gypsum is likely to help, then estimate a rate from your soil test. A planning guide, not a recommendation.</p>
+      <details class="more"><summary>More</summary>
+        <div class="more-body">
+          <p>The default is the Oster and Jayawardane (1998) equation used by GRDC and in Liang et al. (2022): the calcium needed to replace the excess exchangeable sodium, with an efficiency factor. It depends on exchangeable sodium, CEC, depth, bulk density and gypsum purity.</p>
+          <p>Because ESP alone does not predict dispersion (salinity, magnesium, potassium and organic carbon all matter), the tool also shows other methods side by side and a simple &ldquo;will gypsum help?&rdquo; check. If you have a dispersion incubation test, you can use that instead.</p>
+        </div>
+      </details>
+
+      <section class="step" aria-labelledby="s1">
+        <h2 id="s1"><span class="n">1</span> Does the soil disperse?</h2>
+        <p class="hint">Emerson-style test: pea-sized air-dry aggregates in rain or distilled water, checked after 2 and 20 hours.</p>
+        <label class="field"><span class="lbl">Test result</span>
+          <select id="disp">
+            <option value="notest" selected>Not tested</option>
+            <option value="none">Does not disperse, even after remoulding</option>
+            <option value="remould">Disperses only after remoulding</option>
+            <option value="partial">Partly disperses (cloudy)</option>
+            <option value="strong">Disperses strongly (milky)</option>
+          </select></label>
+      </section>
+
+      <section class="step" aria-labelledby="s2">
+        <h2 id="s2"><span class="n">2</span> Your soil test</h2>
+        <p class="hint">For the layer you want to treat.</p>
+        <label class="field" data-if="use-cations=0"><span class="lbl">ESP, exchangeable sodium (%)</span><input type="number" id="esp" step="0.5" min="0" max="100" value="12" inputmode="decimal"><small>Sodic is ESP above 6; strongly sodic above 15. CEC in cmol/kg is the same number as meq/100 g.</small></label>
+        <div class="row2" data-if="use-cations=0">
+          <label class="field"><span class="lbl">CEC</span><input type="number" id="cec" step="0.5" min="0" value="20" inputmode="decimal"></label>
+          <label class="field"><span class="lbl">Unit</span><select id="cec-unit"><option value="cmol" selected>cmol/kg</option><option value="mmol">mmol/kg</option></select></label>
+        </div>
+        <div class="row2">
+          <label class="field"><span class="lbl">Depth to treat</span>
+            <select id="depth"><option value="5">5 cm</option><option value="10" selected>10 cm</option><option value="15">15 cm</option><option value="20">20 cm</option><option value="30">30 cm</option></select></label>
+          <label class="field"><span class="lbl">Bulk density (t/m&sup3;)</span><input type="number" id="bd" step="0.05" min="0.8" max="2" value="1.4" inputmode="decimal"></label>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s3">
+        <h2 id="s3"><span class="n">3</span> How far to bring it down?</h2>
+        <label class="field"><span class="lbl">Target ESP</span>
+          <select id="target"><option value="3">3%: full amelioration (GRDC)</option><option value="5" selected>5%: usual practical target</option><option value="6">6%: the sodic threshold</option></select>
+          <small>Lower targets need more gypsum and give longer-lasting benefit.</small></label>
+      </section>
+
+      <section class="step" aria-labelledby="s4">
+        <h2 id="s4"><span class="n">4</span> Your gypsum</h2>
+        <div class="row2">
+          <label class="field"><span class="lbl">Purity (%)</span><input type="number" id="purity" step="1" min="30" max="100" value="80" inputmode="decimal"></label>
+          <label class="field"><span class="lbl">Area (ha)</span><input type="number" id="area" step="1" min="0" value="100" inputmode="decimal"></label>
+        </div>
+        <small class="hint">Purity 80% is an example only: use your supplier&rsquo;s analysis (or sulfur % below).</small>
+        <label class="field"><span class="lbl">Gypsum price, delivered and spread ($/t)</span><input type="number" id="price" step="1" min="0" placeholder="optional" inputmode="decimal"></label>
+      </section>
+
+      <details class="advanced" id="adv">
+        <summary>More options</summary>
+        <div class="adv-body">
+          <p class="sub">Method</p>
+          <label class="field"><span class="lbl">Main method</span>
+            <select id="gmethod"><option value="oj" selected>Oster &amp; Jayawardane equation (default)</option><option value="inc">Incubation test (Liang et al. 2022)</option><option value="rule">ESP rule of thumb (NSW DPI)</option></select></label>
+          <div class="row2">
+            <label class="field"><span class="lbl">Efficiency factor F</span><input type="number" id="f" step="0.01" min="1" max="2" value="1.3"></label>
+            <label class="check" style="align-self:flex-end"><input type="checkbox" id="f-auto"> Set from target</label>
+          </div>
+          <small class="hint">F is 1.1 to 1.3 in Oster &amp; Jayawardane; GRDC uses 1.33. Higher means less efficient exchange, so more gypsum.</small>
+          <label class="field"><span class="lbl">Purity from sulfur (%S)</span><input type="number" id="s-pct" step="0.1" min="0" max="18.6" placeholder="optional, pure gypsum is 18.6%"><small id="s-out"></small></label>
+
+          <p class="sub">Exchangeable cations</p>
+          <label class="check"><input type="checkbox" id="use-cations" value="1"> Work out ESP and CEC from cations (cmol/kg)</label>
+          <div data-if="use-cations=1" hidden>
+            <div class="row2"><label class="field"><span class="lbl">Ca</span><input type="number" id="ca" step="0.1" min="0" value="8"></label>
+              <label class="field"><span class="lbl">Mg</span><input type="number" id="mg" step="0.1" min="0" value="4"></label>
+              <label class="field"><span class="lbl">K</span><input type="number" id="k" step="0.1" min="0" value="1"></label></div>
+            <div class="row2"><label class="field"><span class="lbl">Na</span><input type="number" id="na" step="0.1" min="0" value="3"></label>
+              <label class="field"><span class="lbl">Acidity</span><input type="number" id="acid" step="0.1" min="0" value="0"></label></div>
+            <small class="hint" id="cat-out"></small>
+          </div>
+
+          <p class="sub">Other soil information</p>
+          <div class="row2">
+            <label class="field"><span class="lbl">EC 1:5 (dS/m)</span><input type="number" id="ec" step="0.01" min="0" placeholder="optional"></label>
+            <label class="field"><span class="lbl">pH (CaCl&#8322;)</span><input type="number" id="ph" step="0.1" min="3" max="10" placeholder="optional"></label>
+          </div>
+          <label class="field"><span class="lbl">Clay (%)</span><input type="number" id="clay" step="1" min="0" max="100" placeholder="optional"></label>
+          <label class="check"><input type="checkbox" id="slaking"> Crusting seems to be slaking (low organic matter), not dispersion</label>
+          <label class="check"><input type="checkbox" id="subsoil"> The sodic layer is subsoil, below the cultivated layer</label>
+
+          <p class="sub">Extra layers</p>
+          <label class="check"><input type="checkbox" id="l2-on"> Add a second layer below</label>
+          <div data-if="l2-on=1" hidden>
+            <div class="row2"><label class="field"><span class="lbl">ESP %</span><input type="number" id="esp2" value="15"></label><label class="field"><span class="lbl">CEC</span><input type="number" id="cec2" value="25"></label>
+              <label class="field"><span class="lbl">Thick (cm)</span><input type="number" id="th2" value="10"></label><label class="field"><span class="lbl">BD</span><input type="number" id="bd2" step="0.05" value="1.5"></label></div>
+          </div>
+          <label class="check" data-if="l2-on=1" hidden><input type="checkbox" id="l3-on"> Add a third layer</label>
+          <div data-if="l2-on=1,l3-on=1" hidden>
+            <div class="row2"><label class="field"><span class="lbl">ESP %</span><input type="number" id="esp3" value="15"></label><label class="field"><span class="lbl">CEC</span><input type="number" id="cec3" value="25"></label>
+              <label class="field"><span class="lbl">Thick (cm)</span><input type="number" id="th3" value="10"></label><label class="field"><span class="lbl">BD</span><input type="number" id="bd3" step="0.05" value="1.5"></label></div>
+          </div>
+
+          <p class="sub">Incubation test results</p>
+          <small class="hint">Gypsum rate (t/ha, for a 10 cm layer) and leachate turbidity (NTU) from the column test in Liang et al. (2022). Enter at least 3 pairs.</small>
+          <div class="row2"><label class="field"><span class="lbl">Rate</span><input type="number" id="ir1" step="0.5" min="0"></label><label class="field"><span class="lbl">NTU</span><input type="number" id="it1" min="0"></label>
+            <label class="field"><span class="lbl">Rate</span><input type="number" id="ir2" step="0.5" min="0"></label><label class="field"><span class="lbl">NTU</span><input type="number" id="it2" min="0"></label></div>
+          <div class="row2"><label class="field"><span class="lbl">Rate</span><input type="number" id="ir3" step="0.5" min="0"></label><label class="field"><span class="lbl">NTU</span><input type="number" id="it3" min="0"></label>
+            <label class="field"><span class="lbl">Rate</span><input type="number" id="ir4" step="0.5" min="0"></label><label class="field"><span class="lbl">NTU</span><input type="number" id="it4" min="0"></label></div>
+          <div class="row2"><label class="field"><span class="lbl">Rate</span><input type="number" id="ir5" step="0.5" min="0"></label><label class="field"><span class="lbl">NTU</span><input type="number" id="it5" min="0"></label>
+            <label class="field"><span class="lbl">Target NTU</span><input type="number" id="ntu-target" value="10"></label></div>
+
+          <p class="sub">Costs and passes</p>
+          <div class="row2"><label class="field"><span class="lbl">Largest pass (t/ha)</span><input type="number" id="max-app" step="0.5" min="0" placeholder="one pass"><small>Split into passes no bigger than this.</small></label></div>
+          <div class="row2"><button type="button" class="ghost" id="btn-reset">Start again</button><button type="button" class="ghost" id="btn-link">Copy link to this result</button></div>
+        </div>
+      </details>
+
+      <footer class="foot">
+        <span class="attr">Methods: Oster &amp; Jayawardane (1998); GRDC Dispersive Soil Manual (McKenzie &amp; Bryce 2023); Liang, Rengasamy, Scott &amp; Mosley (2022) Soil Research; Vic CCMA Brown Book; Soil Quality (SoilsWest). See the
+          <a href="https://github.com/LukeMosley/soil-calculators" target="_blank" rel="noopener">README</a>. A planning aid only: confirm with your agronomist or soil laboratory.
+          <a href="../">All soil calculators</a></span>
+      </footer>
+    </div>
+  </aside>
+
+  <main class="stage" id="results" aria-live="polite">
+    <div class="stage-inner" id="out"></div>
+  </main>
+</div>
+<a class="sticky-sum" href="#results" id="sticky"><span id="sticky-main">Gypsum rate</span><span>See result &darr;</span></a>
+<script src="../assets/soil-calc.js"></script>
+<script src="gypsum-core.js"></script>
+<script src="gypsum-app.js"></script>
+</body>
+</html>
